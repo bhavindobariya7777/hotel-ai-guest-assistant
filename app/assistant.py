@@ -79,9 +79,16 @@ def _cancel_kind(message: str) -> str | None:
 def _classify(message: str, state: GuestState) -> str:
     # Short replies belong to the current draft; explicit new intents are classified normally.
     lower = message.lower()
+    # Explicit FAQ questions should be answered without destroying an active draft.
+    faq_terms = ("breakfast", "swimming pool", "pool timing", "gym", "wi-fi", "wifi",
+                 "parking", "check-in time", "check in time", "check-out time",
+                 "checkout time", "room service hours")
+    if any(term in lower for term in faq_terms):
+        return "faq"
     starts_new = any(term in lower for term in (
         "book a room", "booking", "reserve a room", "need a towel",
-        "need maintenance", "wifi is", "room service", "can you send",
+        "need maintenance", "wifi is not", "wifi doesn't", "room service",
+        "can you send", "please send",
     ))
     if not starts_new and state.get("booking_active") and len(message.strip()) < 45:
         return "booking"
