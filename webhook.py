@@ -1,13 +1,12 @@
 """Meta WhatsApp webhook endpoints for local integration testing.
 
-This first webhook scaffold intentionally does not claim durable processing.
-Before real guest traffic, connect per-guest state and records to the repository,
-add atomic deduplication, and move work to a durable queue.
+Before real guest traffic, persist inbound events, restore per-guest state,
+deduplicate message IDs and dispatch work through a durable queue.
 """
 import hashlib
 import hmac
 
-from fastapi import FastAPI, Request, BackgroundTasks, HTTPException
+from fastapi import FastAPI, Request, BackgroundTasks, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 
 from app.config import settings
@@ -22,28 +21,11 @@ def health():
 
 @app.get("/webhook")
 def verify_webhook(
-    mode: str = "",
-    verify_token: str = "",
-    challenge: str = "",
-):
-    # Meta uses dotted query parameter names; explicit aliases are set below in the route signature.
-    if mode == "subscribe" and settings.whatsapp_verify_token and hmac.compare_digest(
-        verify_token, settings.whatsapp_verify_token
-    ):
-        return PlainTextResponse(challenge)
-    raise HTTPException(status_code=403, detail="Webhook verification failed")
-
-# FastAPI aliases for Meta's dotted query parameter names.
-from fastapi import Query
-
-app.router.routes.pop()  # Replace the initial GET route with the correctly aliased endpoint.
-
-@app.get("/webhook")
-def verify_meta_webhook(
     mode: str = Query(default="", alias="hub.mode"),
     verify_token: str = Query(default="", alias="hub.verify_token"),
     challenge: str = Query(default="", alias="hub.challenge"),
 ):
+    # Meta's GET challenge must match the configured verification token.
     if mode == "subscribe" and settings.whatsapp_verify_token and hmac.compare_digest(
         verify_token, settings.whatsapp_verify_token
     ):
@@ -59,15 +41,14 @@ def _valid_signature(raw_body: bytes, signature: str) -> bool:
     return hmac.compare_digest(expected, signature)
 
 async def _process_inbound(sender: str, message: str):
-    # Local demo only: state is reset for each webhook event until repository integration is added.
+    # Demonstration only: state resets for every event until MySQL integration is completed.
     state = process_message(message, create_state())
     send_text_message(sender, state.get("response", "Please contact reception."))
 
 @app.post("/webhook")
 async def receive_webhook(request: Request, background_tasks: BackgroundTasks):
     raw_body = await request.body()
-    signature = request.headers.get("X-Hub-Signature-256", "")
-    if not _valid_signature(raw_body, signature):
+    if not _valid_signature(raw_body, request.headers.get("X-Hub-Signature-256", "")):
         raise HTTPException(status_code=401, detail="Invalid webhook signature")
     try:
         payload = await request.json()
