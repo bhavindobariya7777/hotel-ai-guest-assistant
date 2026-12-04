@@ -16,7 +16,7 @@ class Settings:
     db_name: str = os.getenv("DB_NAME", "hotel_ai_chatbot")
     whatsapp_access_token: str = os.getenv("WHATSAPP_ACCESS_TOKEN", "")
     whatsapp_phone_number_id: str = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")
-    whatsapp_api_version: str = os.getenv("WHATSAPP_API_VERSION", "v23.0")
+    whatsapp_api_version: str = os.getenv("WHATSAPP_API_VERSION", "v27.0")
     whatsapp_verify_token: str = os.getenv("WHATSAPP_VERIFY_TOKEN", "")
     whatsapp_app_secret: str = os.getenv("WHATSAPP_APP_SECRET", "")
 
