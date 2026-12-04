@@ -83,7 +83,7 @@ LangGraph nodes handle conversation logic. Database and HTTP operations are kept
 3. Start the terminal demo:
 
    ```bash
-   python -m app.assistant
+   python main.py
    ```
 
 4. Run tests:
